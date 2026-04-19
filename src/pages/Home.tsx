@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { collection, query, getDocs, doc, getDocFromServer } from 'firebase/firestore';
+import { collection, query, onSnapshot, doc, getDocFromServer } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import ProductCard from '../components/ProductCard';
 import PromotionBanner from '../components/PromotionBanner';
@@ -28,34 +28,31 @@ export default function Home() {
   const [permissionError, setPermissionError] = useState(false);
 
   useEffect(() => {
-    const fetchProducts = async () => {
-      try {
-        const q = query(collection(db, 'products'));
-        const snapshot = await getDocs(q);
-        const productData: Product[] = [];
-        snapshot.forEach((doc) => {
-          productData.push({ id: doc.id, ...doc.data() } as Product);
-        });
-        
-        productData.sort((a: any, b: any) => {
-          const dateA = (a.createdAt as any)?.seconds || 0;
-          const dateB = (b.createdAt as any)?.seconds || 0;
-          return dateB - dateA;
-        });
-        
-        setProducts(productData);
-        setPermissionError(false);
-      } catch (error: any) {
-        console.error("Home products fetch failed:", error);
-        if (error.code === 'permission-denied') {
-          setPermissionError(true);
-        }
-      } finally {
-        setLoading(false);
+    const q = query(collection(db, 'products'));
+    const unsubscribe = onSnapshot(q, (snapshot) => {
+      const productData: Product[] = [];
+      snapshot.forEach((doc) => {
+        productData.push({ id: doc.id, ...doc.data() } as Product);
+      });
+      
+      productData.sort((a: any, b: any) => {
+        const dateA = (a.createdAt as any)?.seconds || 0;
+        const dateB = (b.createdAt as any)?.seconds || 0;
+        return dateB - dateA;
+      });
+      
+      setProducts(productData);
+      setPermissionError(false);
+      setLoading(false);
+    }, (error: any) => {
+      console.error("Home products sync failed:", error);
+      if (error.code === 'permission-denied') {
+        setPermissionError(true);
       }
-    };
+      setLoading(false);
+    });
 
-    fetchProducts();
+    return () => unsubscribe();
   }, []);
 
   const filteredProducts = products.filter(product => {

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { collection, addDoc, getDocs, deleteDoc, doc, updateDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, addDoc, onSnapshot, deleteDoc, doc, updateDoc, serverTimestamp, query } from 'firebase/firestore';
 import { db } from '../../lib/firebase';
 import { Plus, Trash2, Megaphone, Ticket, Loader2, CheckCircle2, XCircle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -32,20 +32,18 @@ export default function AdminPromotions() {
   });
 
   useEffect(() => {
-    fetchPromotions();
-  }, []);
-
-  const fetchPromotions = async () => {
-    try {
-      const querySnapshot = await getDocs(collection(db, 'promotions'));
-      const data = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Promotion));
+    const q = query(collection(db, 'promotions'));
+    const unsubscribe = onSnapshot(q, (snapshot) => {
+      const data = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Promotion));
       setPromotions(data);
-    } catch (error) {
-      console.error('Fetch promotions failed:', error);
-    } finally {
       setLoading(false);
-    }
-  };
+    }, (error) => {
+      console.error('Promotions sync failed:', error);
+      setLoading(false);
+    });
+
+    return () => unsubscribe();
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -67,7 +65,6 @@ export default function AdminPromotions() {
         isActive: true
       });
       setIsAdding(false);
-      fetchPromotions();
     } catch (error) {
       console.error('Add promotion failed:', error);
     } finally {
@@ -80,7 +77,6 @@ export default function AdminPromotions() {
       await updateDoc(doc(db, 'promotions', promo.id), {
         isActive: !promo.isActive
       });
-      fetchPromotions();
     } catch (error) {
       console.error('Toggle status failed:', error);
     }
@@ -90,7 +86,6 @@ export default function AdminPromotions() {
     if (!window.confirm(i18n.language === 'ar' ? 'هل أنت متأكد من الحذف؟' : 'Are you sure you want to delete?')) return;
     try {
       await deleteDoc(doc(db, 'promotions', id));
-      fetchPromotions();
     } catch (error) {
       console.error('Delete promotion failed:', error);
     }

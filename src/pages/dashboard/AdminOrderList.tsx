@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { collection, getDocs, updateDoc, doc, query, orderBy, deleteDoc } from 'firebase/firestore';
+import { collection, onSnapshot, updateDoc, doc, query, orderBy, deleteDoc } from 'firebase/firestore';
 import { db } from '../../lib/firebase';
 import { Loader2, PackageCheck, Clock, Trash2, ShoppingBag } from 'lucide-react';
 import { formatPrice } from '../../lib/utils';
@@ -23,22 +23,20 @@ export default function AdminOrderList() {
   const { t, i18n } = useTranslation();
 
   useEffect(() => {
-    const fetchOrders = async () => {
-      try {
-        const q = query(collection(db, 'orders'), orderBy('createdAt', 'desc'));
-        const snapshot = await getDocs(q);
-        const data: Order[] = [];
-        snapshot.forEach((doc) => {
-          data.push({ id: doc.id, ...doc.data() } as Order);
-        });
-        setOrders(data);
-      } catch (error) {
-        console.error("Admin orders fetch failed:", error);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchOrders();
+    const q = query(collection(db, 'orders'), orderBy('createdAt', 'desc'));
+    const unsubscribe = onSnapshot(q, (snapshot) => {
+      const data: Order[] = [];
+      snapshot.forEach((doc) => {
+        data.push({ id: doc.id, ...doc.data() } as Order);
+      });
+      setOrders(data);
+      setLoading(false);
+    }, (error) => {
+      console.error("Admin orders sync failed:", error);
+      setLoading(false);
+    });
+
+    return () => unsubscribe();
   }, []);
 
   const updateStatus = async (id: string, status: string) => {

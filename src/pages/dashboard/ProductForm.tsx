@@ -19,12 +19,14 @@ export default function ProductForm() {
   
   const [loading, setLoading] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
+  const [isCompressing, setIsCompressing] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const uploadTaskRef = React.useRef<Promise<any> | null>(null);
   const [success, setSuccess] = useState(false);
   const [fetching, setFetching] = useState(isEdit);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [uploadedUrls, setUploadedUrls] = useState<{ main: string; thumb: string }>({ main: '', thumb: '' });
+  const [gallery, setGallery] = useState<{ id: string; url: string; thumb: string }[]>([]);
   
   const [formData, setFormData] = useState({
     name: '',
@@ -34,6 +36,7 @@ export default function ProductForm() {
     quantity: '1',
     imageUrl: '',
     thumbnailUrl: '',
+    gallery: [] as { id: string; url: string; thumb: string }[],
     isDiscounted: false,
     discountPercentage: '0',
     variants: [] as { id: string; name: string; price: string; quantity: string; imageUrl: string }[]
@@ -57,6 +60,7 @@ export default function ProductForm() {
               quantity: data.quantity.toString(),
               imageUrl: data.imageUrl,
               thumbnailUrl: data.thumbnailUrl || '',
+              gallery: data.gallery || [],
               isDiscounted: data.isDiscounted || false,
               discountPercentage: (data.discountPercentage || 0).toString(),
               variants: (data.variants || []).map((v: any) => ({
@@ -69,6 +73,7 @@ export default function ProductForm() {
             });
             setImagePreview(data.imageUrl);
             setUploadedUrls({ main: data.imageUrl, thumb: data.thumbnailUrl || '' });
+            setGallery(data.gallery || []);
           }
         } catch (error) {
           console.error('Fetch product failed:', error);
@@ -100,104 +105,100 @@ export default function ProductForm() {
     });
   };
 
-  const uploadImages = async (imageFile: File) => {
+  const uploadImages = async (files: FileList | File[]) => {
+    const fileArray = Array.from(files);
+    if (fileArray.length === 0) return;
+
     setIsUploading(true);
     setUploadProgress(0);
-    setSaveStatus(i18n.language === 'ar' ? 'جاري معالجة وتحسين الصور...' : 'Processing and optimizing images...');
-
-    const task = (async () => {
+    
+    const uploadSingleFile = async (imageFile: File, index: number) => {
       try {
-        console.log('Starting image optimization flow...');
+        setSaveStatus(i18n.language === 'ar' ? `جاري ضغط الصورة ${index + 1}...` : `Compressing image ${index + 1}...`);
+        setIsCompressing(true);
         
-        let mainBlob: Blob | File = imageFile;
-        let thumbBlob: Blob | File = imageFile;
+        const timestamp = Date.now();
+        // 0.25MB = 250KB, 0.05MB = 50KB
+        const mainOptions = { maxSizeMB: 0.25, maxWidthOrHeight: 800, useWebWorker: true, initialQuality: 0.7, fileType: 'image/webp' };
+        const thumbOptions = { maxSizeMB: 0.05, maxWidthOrHeight: 300, useWebWorker: true, initialQuality: 0.6, fileType: 'image/webp' };
 
-        try {
-          const mainOptions = {
-            maxSizeMB: 0.3,
-            maxWidthOrHeight: 800,
-            useWebWorker: true,
-            initialQuality: 0.65,
-            fileType: 'image/webp'
-          };
-          mainBlob = await imageCompression(imageFile, mainOptions);
-          
-          const thumbOptions = {
-            maxSizeMB: 0.1,
-            maxWidthOrHeight: 300,
-            useWebWorker: true,
-            initialQuality: 0.6,
-            fileType: 'image/webp'
-          };
-          thumbBlob = await imageCompression(imageFile, thumbOptions);
-          console.log('Compression successful');
-        } catch (compErr) {
-          console.error('Compression failed, falling back to original file:', compErr);
-          // Fallback to original if compression fails for any reason
-          mainBlob = imageFile;
-          thumbBlob = imageFile;
-        }
+        const [mainBlob, thumbBlob] = await Promise.all([
+          imageCompression(imageFile, mainOptions),
+          imageCompression(imageFile, thumbOptions)
+        ]);
 
-        setSaveStatus(i18n.language === 'ar' ? 'جاري رفع الصور...' : 'Uploading images...');
+        setIsCompressing(false);
+        setSaveStatus(i18n.language === 'ar' ? `جاري رفع الصورة ${index + 1}...` : `Uploading image ${index + 1}...`);
 
-        let mainProgress = 0;
-        let thumbProgress = 0;
+        const mainPath = `products/${currentProductId}/gallery_${timestamp}_${index}_main.webp`;
+        const thumbPath = `products/${currentProductId}/gallery_${timestamp}_${index}_thumb.webp`;
 
-        const updateOverallProgress = () => {
-          const total = (mainProgress + thumbProgress) / 2;
-          setUploadProgress(total);
-        };
+        const [mainUrl, thumbUrl] = await Promise.all([
+          uploadVersion(new File([mainBlob], 'main.webp', { type: 'image/webp' }), mainPath, () => {}),
+          uploadVersion(new File([thumbBlob], 'thumb.webp', { type: 'image/webp' }), thumbPath, () => {})
+        ]);
 
-        // Upload sequentially with retries for resilience
-        const uploadWithRetry = async (file: File, path: string, onProgress: (p: number) => void) => {
-          let lastErr: any;
-          for (let i = 0; i < 3; i++) {
-            try {
-              return await uploadVersion(file, path, onProgress);
-            } catch (err) {
-              lastErr = err;
-              console.warn(`Upload attempt ${i + 1} failed for ${path}:`, err);
-              if (i < 2) await new Promise(r => setTimeout(r, 2000 * (i + 1))); // Incremental backoff
-            }
-          }
-          throw lastErr;
-        };
-
-        const mainUrl = await uploadWithRetry(
-          new File([mainBlob], 'main.webp', { type: mainBlob.type }),
-          `products/${currentProductId}/main.webp`,
-          (p) => { mainProgress = p; updateOverallProgress(); }
-        );
-
-        const thumbUrl = await uploadWithRetry(
-          new File([thumbBlob], 'thumb.webp', { type: thumbBlob.type }),
-          `products/${currentProductId}/thumb.webp`,
-          (p) => { thumbProgress = p; updateOverallProgress(); }
-        );
-
-        console.log('Upload complete. URLs:', { mainUrl, thumbUrl });
-        setUploadedUrls({ main: mainUrl, thumb: thumbUrl });
-        setIsUploading(false);
-        setSaveStatus(i18n.language === 'ar' ? 'تم تجهيز الصور' : 'Images ready');
-        return { main: mainUrl, thumb: thumbUrl };
+        return { id: `${timestamp}_${index}`, url: mainUrl, thumb: thumbUrl };
       } catch (err) {
-        console.error('Optimization/Upload error details:', err);
-        setIsUploading(false);
-        setSaveStatus(i18n.language === 'ar' ? 'فشل معالجة الصور' : 'Failed to process images');
-        uploadTaskRef.current = null; // Clear failing task so user can retry
-        throw err;
+        console.error(`Error uploading file ${index}:`, err);
+        return null;
       }
-    })();
+    };
 
-    uploadTaskRef.current = task;
-    return task;
+    try {
+      const results = [];
+      // Process in small batches to maintain speed without crashing storage limits
+      for (let i = 0; i < fileArray.length; i++) {
+        const result = await uploadSingleFile(fileArray[i], i);
+        if (result) {
+          results.push(result);
+          // Set first image as main if none exists
+          if (i === 0 && !imagePreview) {
+              setImagePreview(result.url);
+              setUploadedUrls({ main: result.url, thumb: result.thumb });
+          }
+        }
+        setUploadProgress(((i + 1) / fileArray.length) * 100);
+      }
+
+      setGallery(prev => [...prev, ...results]);
+      setIsUploading(false);
+      setSaveStatus(i18n.language === 'ar' ? 'تم رفع الصور بنجاح' : 'Gallery updated successfully');
+    } catch (err) {
+      console.error('Gallery upload error:', err);
+      setIsUploading(false);
+      setSaveStatus(i18n.language === 'ar' ? 'فشل رفع بعض الصور' : 'Failed to upload some images');
+    }
+  };
+
+  const removeGalleryImage = (id: string) => {
+    setGallery(prev => prev.filter(img => img.id !== id));
+  };
+
+  const [dragActive, setDragActive] = useState(false);
+
+  const handleDrag = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.type === "dragenter" || e.type === "dragover") {
+      setDragActive(true);
+    } else if (e.type === "dragleave") {
+      setDragActive(false);
+    }
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setDragActive(false);
+    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+      uploadImages(e.dataTransfer.files);
+    }
   };
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      setImagePreview(URL.createObjectURL(file));
-      uploadImages(file);
+    if (e.target.files && e.target.files.length > 0) {
+      uploadImages(e.target.files);
     }
   };
 
@@ -223,7 +224,8 @@ export default function ProductForm() {
           finalMainUrl = urls.main;
           finalThumbUrl = urls.thumb;
         } catch (err) {
-          throw new Error(i18n.language === 'ar' ? 'فشل رفع الصورة المحسنة. يرجى المحاولة مرة أخرى.' : 'Optimized image upload failed. Please try again.');
+          uploadTaskRef.current = null; // Reset so they can try again
+          throw new Error(i18n.language === 'ar' ? 'فشل رفع الصورة. يرجى اختيار الصورة مرة أخرى.' : 'Image upload failed. Please select the image again.');
         }
       }
 
@@ -252,8 +254,9 @@ export default function ProductForm() {
         priceEGP,
         category: formData.category,
         quantity: parseInt(formData.quantity) || 0,
-        imageUrl: finalMainUrl,
-        thumbnailUrl: finalThumbUrl,
+        imageUrl: uploadedUrls.main || formData.imageUrl,
+        thumbnailUrl: uploadedUrls.thumb || formData.thumbnailUrl,
+        gallery: gallery,
         updatedAt: serverTimestamp(),
         isDiscounted: formData.isDiscounted,
         discountPercentage: parseFloat(formData.discountPercentage) || 0,
@@ -332,44 +335,111 @@ export default function ProductForm() {
             </h2>
           </header>
 
-          <form onSubmit={handleSubmit} className="space-y-10">
+          <form onSubmit={handleSubmit} className="space-y-10 focus-within:ring-0">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-10">
               <div className="md:col-span-2">
-                 <label className="block text-[10px] font-black uppercase tracking-[0.2em] text-brand-muted mb-4">{t('admin.products.form_img')}</label>
-                 <div className="relative group cursor-pointer border-2 border-dashed border-brand-line rounded-[2rem] p-4 md:p-8 transition-all hover:border-brand-accent hover:bg-brand-bg text-center">
-                    {imagePreview ? (
-                      <div className="relative inline-block w-48 h-48 md:w-56 md:h-56 rounded-3xl overflow-hidden shadow-inner border border-brand-line">
-                        <img src={imagePreview} alt="Preview" className="w-full h-full object-cover" />
-                        {isUploading && (
-                          <div className="absolute inset-0 bg-brand-ink/40 flex flex-col items-center justify-center backdrop-blur-[2px] transition-all">
-                             <div className="flex flex-col items-center gap-3 w-full px-8">
-                               <Loader2 className="w-10 h-10 text-brand-accent animate-spin" />
-                               <div className="w-full h-1.5 bg-white/20 rounded-full overflow-hidden border border-white/10 shadow-inner">
-                                 <div 
-                                   className="h-full bg-brand-accent transition-all duration-300 ease-out"
-                                   style={{ width: `${uploadProgress}%` }}
-                                 />
+                 <label className="block text-[10px] font-black uppercase tracking-[0.2em] text-brand-muted mb-4">
+                  {t('admin.products.form_img')} <span className="opacity-40">(Drag & Drop Multiple)</span>
+                 </label>
+                 <div 
+                   onDragEnter={handleDrag}
+                   onDragLeave={handleDrag}
+                   onDragOver={handleDrag}
+                   onDrop={handleDrop}
+                   className={`relative group cursor-pointer border-2 border-dashed rounded-[2.5rem] p-8 md:p-12 transition-all flex flex-col items-center justify-center min-h-[300px] overflow-hidden ${
+                     dragActive 
+                      ? 'border-brand-accent bg-brand-accent/5 scale-[1.01] shadow-2xl shadow-brand-accent/10' 
+                      : 'border-brand-line hover:border-brand-accent/40 hover:bg-brand-bg shadow-sm'
+                   }`}
+                 >
+                    {gallery.length > 0 || isUploading ? (
+                      <div className="w-full h-full relative space-y-8">
+                        {/* Selected Main Preview */}
+                        {imagePreview && (
+                          <div className="flex justify-center">
+                            <div className="relative group/main w-56 h-56 rounded-[2.5rem] overflow-hidden shadow-premium border border-brand-line bg-white p-2">
+                               <img src={imagePreview} alt="Main Preview" className="w-full h-full object-cover rounded-[2rem]" />
+                               <div className="absolute inset-x-2 bottom-2 bg-brand-ink/90 backdrop-blur-md py-2 px-3 rounded-xl flex items-center justify-between opacity-0 group-hover/main:opacity-100 transition-all">
+                                  <span className="text-[8px] font-black text-white uppercase tracking-widest">Main Showcase</span>
+                                  <Trash2 className="w-3 h-3 text-red-400 hover:text-red-500 cursor-pointer" onClick={(e) => { e.preventDefault(); setImagePreview(null); setUploadedUrls({ main: '', thumb: '' }); }} />
                                </div>
-                               <span className="text-[10px] font-black text-white uppercase tracking-[0.2em] drop-shadow-md">
-                                 {Math.round(uploadProgress)}%
-                               </span>
-                             </div>
+                            </div>
                           </div>
                         )}
-                        <label htmlFor="image-input" className="absolute inset-0 bg-brand-ink/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity text-white cursor-pointer backdrop-blur-sm">
-                           <Upload className="w-8 h-8" />
-                        </label>
+
+                        {/* Gallery Grid */}
+                        <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-4 px-2">
+                           {gallery.map((img) => (
+                             <div key={img.id} className="relative aspect-square group/item">
+                                <div className={`w-full h-full rounded-2xl overflow-hidden border-2 transition-all ${img.url === imagePreview ? 'border-brand-accent shadow-lg scale-105' : 'border-brand-line hover:border-brand-accent/40'}`}>
+                                   <img 
+                                      src={img.thumb} 
+                                      alt="Gallery" 
+                                      className="w-full h-full object-cover cursor-pointer"
+                                      onClick={() => {
+                                        setImagePreview(img.url);
+                                        setUploadedUrls({ main: img.url, thumb: img.thumb });
+                                      }}
+                                   />
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() => removeGalleryImage(img.id)}
+                                  className="absolute -top-2 -right-2 w-6 h-6 bg-brand-ink text-white rounded-full flex items-center justify-center shadow-lg opacity-0 group-hover/item:opacity-100 transition-all scale-75 hover:bg-red-500"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                             </div>
+                           ))}
+                           
+                           {/* Add Small Upload Slot */}
+                           <label htmlFor="image-input" className="aspect-square rounded-2xl border-2 border-dashed border-brand-line flex items-center justify-center hover:border-brand-accent/40 hover:bg-brand-bg transition-all cursor-pointer group/add">
+                              <Plus className="w-6 h-6 text-brand-muted group-hover/add:text-brand-accent transition-colors" />
+                           </label>
+                        </div>
+
+                        {/* Global Progress Overlay */}
+                        {isUploading && (
+                          <div className="absolute inset-0 z-50 bg-brand-bg/80 backdrop-blur-sm flex flex-col items-center justify-center gap-6 rounded-[2.5rem]">
+                             <div className="relative">
+                               <Loader2 className="w-16 h-16 text-brand-accent animate-spin" />
+                               <div className="absolute inset-0 flex items-center justify-center text-[10px] font-black tracking-tight">
+                                  {Math.round(uploadProgress)}%
+                               </div>
+                             </div>
+                             <div className="w-64 h-2 bg-brand-line rounded-full overflow-hidden border border-brand-line">
+                                <div 
+                                  className="h-full bg-brand-accent transition-all duration-300"
+                                  style={{ width: `${uploadProgress}%` }}
+                                />
+                             </div>
+                             <p className="text-[10px] font-black uppercase tracking-[0.3em] text-brand-ink">
+                                {isCompressing 
+                                  ? (i18n.language === 'ar' ? 'جاري تحسين الصور وفقاً لمعاييرنا...' : 'Optimizing Boutique Quality...') 
+                                  : (i18n.language === 'ar' ? 'جاري الرفع السحابي لوسائطك...' : 'Cloud Uploading Media...')}
+                             </p>
+                          </div>
+                        )}
                       </div>
                     ) : (
-                      <label htmlFor="image-input" className="flex flex-col items-center gap-4 cursor-pointer py-12 md:py-16 text-brand-muted font-bold">
-                         <div className="bg-brand-bg p-6 rounded-full border border-brand-line group-hover:bg-brand-accent-light group-hover:border-brand-accent transition-all text-brand-muted group-hover:text-brand-accent shadow-sm">
-                           <Upload className="w-10 h-10" />
+                      <label htmlFor="image-input" className="flex flex-col items-center gap-6 cursor-pointer py-16 text-brand-muted hover:text-brand-accent transition-all">
+                         <div className="w-24 h-24 bg-brand-bg rounded-[2rem] flex items-center justify-center border border-brand-line shadow-sm group-hover:bg-brand-accent-light group-hover:border-brand-accent transition-all">
+                           <Upload className="w-10 h-10 group-hover:scale-110 transition-transform" />
                          </div>
-                         <span className="text-[11px] uppercase tracking-[0.2em] font-black">{t('admin.products.upload_btn')}</span>
+                         <div className="text-center space-y-2">
+                           <span className="text-[12px] uppercase tracking-[0.3em] font-black block">{t('admin.products.upload_btn')}</span>
+                           <span className="text-[10px] font-medium opacity-50 tracking-widest uppercase">Support Multiple Images</span>
+                         </div>
                       </label>
                     )}
-                    <input id="image-input" type="file" accept="image/*" onChange={handleImageChange} className="hidden" />
+                    <input id="image-input" type="file" accept="image/*" multiple onChange={handleImageChange} className="hidden" />
                  </div>
+                 
+                 {gallery.length > 0 && (
+                   <p className="mt-4 text-[9px] font-black uppercase tracking-widest text-brand-muted text-center opacity-40 italic">
+                      Click any thumbnail to set as main showcase image
+                   </p>
+                 )}
               </div>
 
               <div className="md:col-span-2">
