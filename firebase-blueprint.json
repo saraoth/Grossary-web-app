@@ -1,0 +1,98 @@
+{
+  "entities": {
+    "Product": {
+      "title": "Product",
+      "description": "A fruit or vegetable product available for sale",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Display name of the product" },
+        "price": { "type": "number", "description": "Base price input by admin" },
+        "currency": { "type": "string", "enum": ["USD", "EGP"], "description": "Base currency for the product" },
+        "priceUSD": { "type": "number", "description": "Calculated price in USD" },
+        "priceEGP": { "type": "number", "description": "Calculated price in EGP" },
+        "isDiscounted": { "type": "boolean", "description": "Whether the product is currently on sale" },
+        "discountPercentage": { "type": "integer", "description": "Percentage discount to apply (0-100)" },
+        "category": { "type": "string", "enum": ["vegetables", "fruits"] },
+        "imageUrl": { "type": "string", "format": "uri" },
+        "quantity": { "type": "integer", "description": "Available stock quantity" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "price", "currency", "priceUSD", "priceEGP", "category", "imageUrl", "quantity"]
+    },
+    "Promotion": {
+      "title": "Promotion",
+      "description": "Store-wide promotional banners or discount codes",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "Hero title for the promotion banner" },
+        "subtitle": { "type": "string", "description": "Call to action text" },
+        "code": { "type": "string", "description": "Optional coupon code" },
+        "discount": { "type": "integer", "description": "Fixed percentage discount for the code (if applicable)" },
+        "isActive": { "type": "boolean", "description": "Whether to display this promotion" },
+        "imageUrl": { "type": "string", "format": "uri", "description": "Background image for the banner" },
+        "type": { "type": "string", "enum": ["banner", "coupon"], "description": "Type of promotion" }
+      },
+      "required": ["title", "isActive", "type"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "A customer order containing items and shipping details",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "ID of the authenticated user who placed the order (optional for guests)" },
+        "customerName": { "type": "string" },
+        "phone": { "type": "string" },
+        "address": { "type": "string" },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "productId": { "type": "string" },
+              "name": { "type": "string" },
+              "price": { "type": "number" },
+              "currency": { "type": "string" },
+              "quantity": { "type": "integer" }
+            }
+          }
+        },
+        "totalAmount": { "type": "number" },
+        "originalTotal": { "type": "number" },
+        "couponApplied": { "type": "string" },
+        "discountAmount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "status": { "type": "string", "enum": ["pending", "confirmed", "processing", "shipped", "delivered", "cancelled"] }
+      },
+      "required": ["customerName", "phone", "address", "items", "totalAmount", "status"]
+    },
+    "Admin": {
+      "title": "Admin",
+      "description": "User with administrative privileges",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string" },
+        "role": { "type": "string", "enum": ["admin"] }
+      },
+      "required": ["email", "role"]
+    }
+  },
+  "firestore": {
+    "/products/{productId}": {
+      "schema": "Product",
+      "description": "Collection of available products"
+    },
+    "/orders/{orderId}": {
+      "schema": "Order",
+      "description": "Collection of customer orders"
+    },
+    "/promotions/{promotionId}": {
+      "schema": "Promotion",
+      "description": "Collection of store-wide promotions and banners"
+    },
+    "/admins/{adminId}": {
+      "schema": "Admin",
+      "description": "Registered administrators"
+    }
+  }
+}

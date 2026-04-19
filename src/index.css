@@ -1,0 +1,40 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Alexandria:wght@300;400;500;600;700;800;900&family=Playfair+Display:italic,wght@0,400..900;1,400..900&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-inter: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-alexandria: "Alexandria", sans-serif;
+  --font-playfair: "Playfair Display", serif;
+  --font-sans: var(--font-inter);
+  --font-serif: var(--font-playfair);
+  
+  --color-brand-bg: #FCFBFA;
+  --color-brand-ink: #00302E;
+  --color-brand-accent: #075E54;
+  --color-brand-accent-light: #F0F9F7;
+  --color-brand-gold: #D4AF37;
+  --color-brand-water: #0077B6;
+  --color-brand-line: #E5E1DA;
+  --color-brand-muted: #64748B;
+}
+
+@layer base {
+  :root[dir="rtl"] {
+    --font-sans: var(--font-alexandria);
+  }
+
+  body {
+    @apply font-sans antialiased text-brand-ink bg-brand-bg;
+  }
+}
+
+@layer utilities {
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+}
+

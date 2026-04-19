@@ -1,0 +1,11 @@
+{
+  "name": "Salla El Nile",
+  "description": "Premium farm-to-door grocery experience with real-time freshness tracking and localized support.",
+  "requestFramePermissions": [
+    "camera"
+  ],
+  "majorCapabilities": [
+    "realtime-dashboard",
+    "localization"
+  ]
+}

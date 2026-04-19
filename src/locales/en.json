@@ -1,0 +1,188 @@
+{
+  "common": {
+    "loading": "Loading...",
+    "harvesting": "Harvesting...",
+    "back": "Back",
+    "confirm": "Confirm",
+    "cancel": "Cancel",
+    "error": "Error",
+    "success": "Success",
+    "total": "Total",
+    "quantity": "Quantity",
+    "price": "Price",
+    "category": "Category",
+    "all": "All",
+    "vegetables": "Vegetables",
+    "fruits": "Fruits",
+    "currency": {
+      "USD": "USD",
+      "EGP": "EGP"
+    }
+  },
+  "navbar": {
+    "store": "Store",
+    "cart": "Cart",
+    "login": "Login",
+    "admin": "Admin Portal"
+  },
+  "home": {
+    "hero": {
+      "badge": "Premium Selection",
+      "title": "Salla El Nile... Quality from the Nile.",
+      "subtitle": "Fresh vegetables and fruits sourced directly from the Nile's banks to your doorstep."
+    },
+    "search_placeholder": "Search organic products...",
+    "no_products": "No products found",
+    "no_products_sub": "Try adjusting your filters or search term.",
+    "offers": {
+      "badge": "Special Discount"
+    },
+    "access_denied": "Database Access Denied",
+    "access_denied_sub": "Your Firestore security rules are currently blocking access to the products collection.",
+    "access_denied_help": "What to do now:",
+    "access_denied_step1": "Go to the Firebase Console",
+    "access_denied_step2": "Navigate to 'Firestore Database' > 'Rules'",
+    "access_denied_step3": "Copy the content of 'firestore.rules' from this project",
+    "access_denied_step4": "Paste it into the Firebase Rules editor and click 'Publish'"
+  },
+  "product": {
+    "add_to_cart": "Add to Cart",
+    "added": "Added!"
+  },
+  "cart": {
+    "title": "Your Harvest",
+    "empty": "Your cart is empty",
+    "empty_sub": "Looks like you haven't added any fresh items yet.",
+    "browse": "Browse Products",
+    "order_summary": "Order Summary",
+    "subtotal": "Subtotal",
+    "delivery": "Delivery",
+    "delivery_free": "Free",
+    "checkout": "Checkout"
+  },
+  "checkout": {
+    "back_to_cart": "Back to Cart",
+    "delivery_details": "Delivery Details",
+    "full_name": "Full Name",
+    "full_name_placeholder": "John Doe",
+    "phone": "Phone Number",
+    "phone_placeholder": "+20 123 456 7890",
+    "address": "Full Address",
+    "address_placeholder": "Street address, City, Province, ZIP",
+    "confirm_order": "Confirm Order",
+    "order_summary": "Order Summary",
+    "protection_badge": "Your order is protected and will arrive fresh within 2-4 hours.",
+    "success_title": "Order Confirmed!",
+    "success_msg": "Thank you for your purchase. We've received your order and will start preparing it right away.",
+    "continue_shopping": "Continue Shopping"
+  },
+  "admin": {
+    "login": {
+      "title": "Admin Access",
+      "subtitle": "Secure portal for Salla El Nile management",
+      "google_btn": "Sign in with Google",
+      "error_prefix": "Access denied. Your UID",
+      "error_suffix": "is not in the admins collection. Please add it manually in the Firebase Console."
+    },
+    "dashboard": {
+      "inventory": "Inventory",
+      "orders": "Orders",
+      "total_revenue": "Total Revenue",
+      "active_items": "Active Items",
+      "pending_orders": "Pending Orders",
+      "quick_actions": "Quick Actions",
+      "add_product": "Add New Product",
+      "view_reports": "View Reports",
+      "settings": "Portal Settings",
+      "logout": "Exit Portal"
+    },
+    "products": {
+      "title": "Inventory Management",
+      "add_btn": "Add Product",
+      "table_product": "Product",
+      "table_category": "Category",
+      "table_price": "Price",
+      "table_actions": "Actions",
+      "empty": "No items found in your inventory.",
+      "add_title": "Add New Product",
+      "edit_title": "Edit Product",
+      "upload_btn": "Click to upload image",
+      "form_img": "Product Imagery",
+      "form_name": "Item Name",
+      "form_price": "Item Price",
+      "form_category": "Category",
+      "form_stock": "Stock Quantity",
+      "validation_quantity": "Please enter a valid stock quantity (positive integer).",
+      "edit_btn_action": "Update Inventory"
+    },
+    "orders": {
+      "title": "Customer Orders",
+      "empty": "No orders found yet.",
+      "contact": "Contact",
+      "amount": "Amount",
+      "address": "Address",
+      "items": "Items",
+      "status": {
+        "pending": "Pending",
+        "confirmed": "Confirmed",
+        "processing": "Processing",
+        "shipped": "Shipped",
+        "delivered": "Delivered",
+        "cancelled": "Cancelled"
+      }
+    },
+    "order_tracking": {
+      "title": "Order Tracking",
+      "order_id": "Order ID",
+      "no_order": "Order not found",
+      "status_updates": "Status Updates",
+      "estimated_delivery": "Est. Delivery",
+      "track_another": "Track Another Order",
+      "search_placeholder": "Enter Order ID",
+      "search_btn": "Track Order"
+    },
+    "promotions": {
+      "title": "Special Offers & Banners",
+      "add_btn": "Create Offer",
+      "form_title": "Promotion Title",
+      "form_subtitle": "Subtitle / CTA",
+      "form_type": "Offer Type",
+      "form_active": "Active",
+      "form_code": "Coupon Code",
+      "form_discount": "Discount percentage",
+      "form_img": "Image URL",
+      "save_btn": "Save Promotion",
+      "types": {
+        "banner": "Billboard Banner",
+        "coupon": "Voucher Coupon"
+      },
+      "off": "OFF",
+      "empty": "No active promotions.",
+      "code_placeholder": "Enter code (e.g. ROOT20)",
+      "apply": "Apply",
+      "invalid_code": "Invalid coupon code",
+      "error_applying": "Error applying coupon",
+      "discount_label": "Coupon Discount"
+    }
+  },
+  "auth": {
+    "login": {
+      "title": "Welcome Back",
+      "subtitle": "Sign in to access your fresh selection",
+      "google_btn": "Sign in with Google",
+      "register_link": "Don't have an account? Register",
+      "login_link": "Already have an account? Login"
+    },
+    "register": {
+      "title": "Create Account",
+      "subtitle": "Join the Salla El Nile family today",
+      "google_btn": "Sign up with Google"
+    },
+    "profile": {
+      "logout": "Logout",
+      "title": "My Account",
+      "my_orders": "My Orders",
+      "view_details": "View Details"
+    }
+  }
+}

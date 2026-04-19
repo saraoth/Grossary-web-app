@@ -1,0 +1,188 @@
+{
+  "common": {
+    "loading": "جاري التحميل...",
+    "harvesting": "جاري الحصاد...",
+    "back": "رجوع",
+    "confirm": "تأكيد",
+    "cancel": "إلغاء",
+    "error": "خطأ",
+    "success": "تم بنجاح",
+    "total": "الإجمالي",
+    "quantity": "الكمية",
+    "price": "السعر",
+    "category": "الفئة",
+    "all": "الكل",
+    "vegetables": "خضروات",
+    "fruits": "فواكه",
+    "currency": {
+      "USD": "دولار",
+      "EGP": "ج.م"
+    }
+  },
+  "navbar": {
+    "store": "المتجر",
+    "cart": "السلة",
+    "login": "تسجيل دخول",
+    "admin": "لوحة الإدارة"
+  },
+  "home": {
+    "hero": {
+      "badge": "اختيارات متميزة",
+      "title": "سلة النيل... جودتنا من نهر النيل",
+      "subtitle": "أجود أنواع الخضروات والفواكه الطازجة تصلكم مباشرة من قلب مزارعنا ونهر النيل."
+    },
+    "search_placeholder": "ابحث عن منتجات عضوية...",
+    "no_products": "لم يتم العثور على منتجات",
+    "no_products_sub": "حاول ضبط الفلاتر أو كلمة البحث.",
+    "offers": {
+      "badge": "خصم خاص"
+    },
+    "access_denied": "تم رفض الوصول لقاعدة البيانات",
+    "access_denied_sub": "قواعد الأمان الخاصة بك تمنع الوصول إلى مجموعة المنتجات حالياً.",
+    "access_denied_help": "ماذا تفعل الآن:",
+    "access_denied_step1": "اذهب إلى وحدة تحكم Firebase",
+    "access_denied_step2": "انتقل إلى Rules < Firestore Database",
+    "access_denied_step3": "انسخ محتوى ملف 'firestore.rules' من هذا المشروع",
+    "access_denied_step4": "الصقه في محرر القواعد واضغط على 'Publish'"
+  },
+  "product": {
+    "add_to_cart": "أضف للسلة",
+    "added": "تمت الإضافة!"
+  },
+  "cart": {
+    "title": "حصادك",
+    "empty": "سلة التسوق فارغة",
+    "empty_sub": "يبدو أنك لم تضف أي منتجات طازجة بعد.",
+    "browse": "تصفح المنتجات",
+    "order_summary": "ملخص الطلب",
+    "subtotal": "المجموع الفرعي",
+    "delivery": "التوصيل",
+    "delivery_free": "مجاني",
+    "checkout": "إتمام الشراء"
+  },
+  "checkout": {
+    "back_to_cart": "العودة للسلة",
+    "delivery_details": "تفاصيل التوصيل",
+    "full_name": "الاسم بالكامل",
+    "full_name_placeholder": "مثلاً: أحمد محمد",
+    "phone": "رقم الهاتف",
+    "phone_placeholder": "+20 123 456 7890",
+    "address": "العنوان بالتفصيل",
+    "address_placeholder": "اسم الشارع، المدينة، المحافظة",
+    "confirm_order": "تأكيد الطلب",
+    "order_summary": "ملخص الطلب",
+    "protection_badge": "طلبك محمي وسيصل طازجاً خلال ساعتين إلى 4 ساعات.",
+    "success_title": "تم تأكيد الطلب!",
+    "success_msg": "شكراً لشرائك. لقد استلمنا طلبك وسنبدأ في تجهيزه فوراً.",
+    "continue_shopping": "مواصلة التسوق"
+  },
+  "admin": {
+    "login": {
+      "title": "دخول الإدارة",
+      "subtitle": "البوابة الآمنة لإدارة سلة النيل",
+      "google_btn": "الدخول بواسطة جوجل",
+      "error_prefix": "تم رفض الوصول. كود التعريف الخاص بك",
+      "error_suffix": "غير موجود في مجموعة المديرين. يرجى إضافته يدوياً في Firebase Console."
+    },
+    "dashboard": {
+      "inventory": "المخزون",
+      "orders": "الطلبات",
+      "total_revenue": "إجمالي الإيرادات",
+      "active_items": "المنتجات النشطة",
+      "pending_orders": "طلبات معلقة",
+      "quick_actions": "إجراءات سريعة",
+      "add_product": "إضافة منتج جديد",
+      "view_reports": "عرض التقارير",
+      "settings": "إعدادات البوابة",
+      "logout": "خروج"
+    },
+    "products": {
+      "title": "إدارة المخزون",
+      "add_btn": "إضافة منتج",
+      "table_product": "المنتج",
+      "table_category": "الفئة",
+      "table_price": "السعر",
+      "table_actions": "إجراءات",
+      "empty": "لا توجد منتجات في المخزون حالياً.",
+      "add_title": "إضافة منتج جديد",
+      "edit_title": "تعديل المنتج",
+      "upload_btn": "اضغط لرفع صورة",
+      "form_img": "صور المنتج",
+      "form_name": "اسم المنتج",
+      "form_price": "سعر المنتج",
+      "form_category": "الفئة",
+      "form_stock": "كمية المخزون",
+      "validation_quantity": "يرجى إدخال كمية مخزون صالحة (عدد صحيح موجب).",
+      "edit_btn_action": "تحديث المخزون"
+    },
+    "orders": {
+      "title": "طلبات العملاء",
+      "empty": "لا توجد طلبات حتى الآن.",
+      "contact": "تواصل",
+      "amount": "المبلغ",
+      "address": "العنوان",
+      "items": "المنتجات",
+      "status": {
+        "pending": "معلق",
+        "confirmed": "مؤكد",
+        "processing": "جاري التجهيز",
+        "shipped": "تم الشحن",
+        "delivered": "تم التوصيل",
+        "cancelled": "ملغي"
+      }
+    },
+    "order_tracking": {
+      "title": "تتبع الطلب",
+      "order_id": "رقم الطلب",
+      "no_order": "الطلب غير موجود",
+      "status_updates": "تحديثات الحالة",
+      "estimated_delivery": "موعد التوصيل المتوقع",
+      "track_another": "تتبع طلب آخر",
+      "search_placeholder": "أدخل رقم الطلب",
+      "search_btn": "تتبع"
+    },
+    "promotions": {
+      "title": "العروض الخاصة واللافتات",
+      "add_btn": "إنشاء عرض",
+      "form_title": "عنوان العرض",
+      "form_subtitle": "العنوان الفرعي",
+      "form_type": "نوع العرض",
+      "form_active": "نشط",
+      "form_code": "كود الخصم",
+      "form_discount": "نسبة الخصم",
+      "form_img": "رابط الصورة",
+      "save_btn": "حفظ العرض",
+      "types": {
+        "banner": "لافتة إعلانية",
+        "coupon": "قسيمة خصم"
+      },
+      "off": "خصم",
+      "empty": "لا توجد عروض نشطة حالياً.",
+      "code_placeholder": "أدخل الكود (مثلاً: ROOT20)",
+      "apply": "تطبيق",
+      "invalid_code": "كود الخصم غير صحيح",
+      "error_applying": "خطأ في تطبيق الكود",
+      "discount_label": "خصم الكوبون"
+    }
+  },
+  "auth": {
+    "login": {
+      "title": "مرحباً بك مجدداً",
+      "subtitle": "سجل الدخول للوصول إلى اختياراتك الطازجة",
+      "google_btn": "تسجيل الدخول بواسطة جوجل",
+      "register_link": "ليس لديك حساب؟ سجل الآن",
+      "login_link": "لديك حساب بالفعل؟ سجل دخول"
+    },
+    "register": {
+      "title": "إنشاء حساب",
+      "subtitle": "انضم إلى عائلة سلة النيل اليوم",
+      "google_btn": "إنشاء حساب بواسطة جوجل"
+    },
+    "profile": {
+      "logout": "تسجيل خروج",
+      "title": "حسابي",
+      "my_orders": "طلباتي",
+      "view_details": "عرض التفاصيل"
+    }
+  }
+}
