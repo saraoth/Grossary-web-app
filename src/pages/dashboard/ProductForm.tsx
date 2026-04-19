@@ -85,24 +85,48 @@ export default function ProductForm() {
     }
   }, [id, isEdit]);
 
-  // Helper to upload a single version
+  // Helper to upload a single version with enhanced retry logic
   const uploadVersion = async (file: File, path: string, onProgress: (p: number) => void): Promise<string> => {
     const storageRef = ref(storage, path);
-    const uploadTask = uploadBytesResumable(storageRef, file);
+    let attempts = 0;
+    const maxAttempts = 3;
 
-    return new Promise((resolve, reject) => {
-      uploadTask.on('state_changed',
-        (snapshot) => {
-          const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
-          onProgress(progress || 0);
-        },
-        (error) => reject(error),
-        async () => {
-          const url = await getDownloadURL(uploadTask.snapshot.ref);
-          resolve(url);
-        }
-      );
-    });
+    const performUpload = (): Promise<string> => {
+      const uploadTask = uploadBytesResumable(storageRef, file);
+      return new Promise((resolve, reject) => {
+        uploadTask.on('state_changed',
+          (snapshot) => {
+            const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
+            onProgress(progress || 0);
+          },
+          (error) => {
+            console.warn(`Upload attempt ${attempts + 1} failed for ${path}:`, error.code);
+            reject(error);
+          },
+          async () => {
+            try {
+              const url = await getDownloadURL(uploadTask.snapshot.ref);
+              resolve(url);
+            } catch (err) {
+              reject(err);
+            }
+          }
+        );
+      });
+    };
+
+    while (attempts < maxAttempts) {
+      try {
+        return await performUpload();
+      } catch (error: any) {
+        attempts++;
+        if (attempts >= maxAttempts) throw error;
+        // Wait before retrying: 1s, 2s, 4s...
+        const delay = Math.pow(2, attempts) * 1000;
+        await new Promise(r => setTimeout(r, delay));
+      }
+    }
+    throw new Error('Upload failed after multiple attempts');
   };
 
   const uploadImages = async (files: FileList | File[]) => {
@@ -133,10 +157,20 @@ export default function ProductForm() {
         const mainPath = `products/${currentProductId}/gallery_${timestamp}_${index}_main.webp`;
         const thumbPath = `products/${currentProductId}/gallery_${timestamp}_${index}_thumb.webp`;
 
-        const [mainUrl, thumbUrl] = await Promise.all([
-          uploadVersion(new File([mainBlob], 'main.webp', { type: 'image/webp' }), mainPath, () => {}),
-          uploadVersion(new File([thumbBlob], 'thumb.webp', { type: 'image/webp' }), thumbPath, () => {})
-        ]);
+        // Process main and thumb sequentially to avoid saturating weak connections
+        const mainUrl = await uploadVersion(
+          new File([mainBlob], 'main.webp', { type: 'image/webp' }), 
+          mainPath, 
+          () => {}
+        );
+        
+        setSaveStatus(i18n.language === 'ar' ? `جاري رفع الصورة المصغرة ${index + 1}...` : `Uploading thumbnail ${index + 1}...`);
+        
+        const thumbUrl = await uploadVersion(
+          new File([thumbBlob], 'thumb.webp', { type: 'image/webp' }), 
+          thumbPath, 
+          () => {}
+        );
 
         return { id: `${timestamp}_${index}`, url: mainUrl, thumb: thumbUrl };
       } catch (err) {

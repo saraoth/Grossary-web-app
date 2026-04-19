@@ -8,7 +8,7 @@ import { useTranslation } from 'react-i18next';
 
 export default function AdminLogin() {
   const navigate = useNavigate();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -20,15 +20,22 @@ export default function AdminLogin() {
     try {
       const result = await signInWithPopup(auth, provider);
       const adminDoc = await getDoc(doc(db, 'admins', result.user.uid));
+      const adminEmails = ['hudahussain258@gmail.com', 'bedobodda22@gmail.com'];
       
-      if (adminDoc.exists() || result.user.email === 'hudahussain258@gmail.com') {
+      if (adminDoc.exists() || (result.user.email && adminEmails.includes(result.user.email))) {
         navigate('/admin/dashboard');
       } else {
         setError(`${t('admin.login.error_prefix')} (${result.user.uid}) ${t('admin.login.error_suffix')}`);
       }
     } catch (err: any) {
       console.error('Login error:', err);
-      setError(t('common.error'));
+      if (err.code === 'auth/unauthorized-domain') {
+        setError(i18n.language === 'ar'
+          ? 'عملية الدخول مرفوضة. هذا النطاق غير مصرح به في إعدادات Firebase الخاصة بك.'
+          : 'Access denied. This domain is not authorized in your Firebase Console.');
+      } else {
+        setError(t('common.error'));
+      }
     } finally {
       setLoading(false);
     }

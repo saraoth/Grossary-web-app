@@ -23,7 +23,13 @@ export default function UserAuth() {
       navigate('/');
     } catch (err: any) {
       console.error(err);
-      setError(err.message);
+      if (err.code === 'auth/unauthorized-domain') {
+        setError(i18n.language === 'ar' 
+          ? 'عذراً، هذا النطاق غير مصرح به في إعدادات Firebase. يرجى إضافة النطاق الحالي إلى قائمة النطاقات المصرح بها في وحدة تحكم Firebase.' 
+          : 'This domain is not authorized in your Firebase settings. Please add this domain to the "Authorized Domains" list in your Firebase Authentication console.');
+      } else {
+        setError(err.message);
+      }
     } finally {
       setLoading(false);
     }

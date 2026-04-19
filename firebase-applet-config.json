@@ -1,10 +1,10 @@
 {
-  "projectId": "nile-grossary",
-  "appId": "1:862346849813:web:15efd912fbb971fcf1681c",
-  "apiKey": "AIzaSyBv9Re2VfIVLauhbm4soOxgCHw3pDrpHhc",
-  "authDomain": "nile-grossary.firebaseapp.com",
-  "databaseURL": "https://nile-grossary-default-rtdb.firebaseio.com",
-  "storageBucket": "nile-grossary.firebasestorage.app",
-  "messagingSenderId": "862346849813",
-  "measurementId": "G-QP09L62KJN"
+  "apiKey": "AIzaSyDLl56KDYZBUJz9MjTrSk6cdaOID1RcfJU",
+  "authDomain": "nilegrossary.firebaseapp.com",
+  "databaseURL": "https://nilegrossary-default-rtdb.firebaseio.com",
+  "projectId": "nilegrossary",
+  "storageBucket": "nilegrossary.firebasestorage.app",
+  "messagingSenderId": "166196761566",
+  "appId": "1:166196761566:web:9a279f3fc87acc36cd034f",
+  "measurementId": "G-WDCFQEPES7"
 }
