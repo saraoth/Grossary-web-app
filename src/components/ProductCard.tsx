@@ -1,10 +1,11 @@
 import React from 'react';
-import { ShoppingCart, Leaf } from 'lucide-react';
+import { ShoppingCart, Leaf, ImageOff } from 'lucide-react';
 import { useShoppingCart } from '../context/ShoppingCartContext';
 import { formatPrice } from '../lib/utils';
 import { motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import { DEFAULT_PRODUCT_IMAGE } from '../constants';
+import BoutiqueImage from './BoutiqueImage';
 
 interface ProductCardProps {
   id: string;
@@ -42,13 +43,12 @@ export default function ProductCard({ id, name, price, currency, category, image
     >
       <div className="relative aspect-[4/5] overflow-hidden bg-brand-bg p-2 flex items-center justify-center">
         {imageUrl ? (
-          <img 
+          <BoutiqueImage 
             src={imageUrl} 
             alt={name} 
-            loading="lazy"
-            className="w-full h-full object-cover rounded-[2.5rem] transition-transform duration-1000 group-hover:scale-110"
-            referrerPolicy="no-referrer"
-            onError={handleImageError}
+            aspectRatio="auto"
+            borderRadius="rounded-[2.5rem]"
+            className="w-full h-full group-hover:scale-110 transition-transform duration-1000"
           />
         ) : (
           <div className="w-full h-full bg-brand-accent-light rounded-[2.5rem] flex flex-col items-center justify-center gap-4">

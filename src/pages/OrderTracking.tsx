@@ -1,11 +1,11 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { doc, getDoc } from 'firebase/firestore';
+import { doc, getDoc, updateDoc } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { useTranslation } from 'react-i18next';
 import { formatPrice } from '../lib/utils';
 import { format } from 'date-fns';
-import { Loader2, ArrowLeft, ArrowRight, Package, Truck, CheckCircle2, Clock, MapPin, Phone, CreditCard, ChevronRight } from 'lucide-react';
+import { Loader2, ArrowLeft, ArrowRight, Package, Truck, CheckCircle2, Clock, MapPin, Phone, CreditCard, ChevronRight, XCircle } from 'lucide-react';
 import { motion } from 'motion/react';
 
 interface Order {
@@ -45,6 +45,32 @@ export default function OrderTracking() {
 
     fetchOrder();
   }, [id]);
+
+  const handleCancelOrder = async () => {
+    if (!order) return;
+    
+    const confirmMessage = i18n.language === 'ar' 
+      ? 'هل أنت متأكد أنك تريد إلغاء هذا الطلب؟' 
+      : 'Are you sure you want to cancel this order?';
+    
+    if (window.confirm(confirmMessage)) {
+      try {
+        setLoading(true);
+        await updateDoc(doc(db, 'orders', order.id), {
+          status: 'cancelled',
+          updatedAt: new Date()
+        });
+        
+        // Update local state
+        setOrder({ ...order, status: 'cancelled' });
+      } catch (error) {
+        console.error("Cancellation failed:", error);
+        alert(i18n.language === 'ar' ? 'فشل إلغاء الطلب' : 'Failed to cancel order');
+      } finally {
+        setLoading(false);
+      }
+    }
+  };
 
   if (loading) return (
     <div className="flex flex-col items-center justify-center min-h-[60vh]">
@@ -101,54 +127,73 @@ export default function OrderTracking() {
                <span className="text-brand-accent-light/60 font-black text-[10px] uppercase tracking-[0.3em] mb-4 block">{t('common.total')}</span>
                <p className="text-4xl font-black leading-none tracking-tighter">{formatPrice(order.totalAmount).egp}</p>
                <p className="text-[11px] font-black tracking-[0.2em] uppercase mt-4 opacity-60">{formatPrice(order.totalAmount).usd}</p>
+               
+               {(order.status === 'pending' || order.status === 'confirmed') && (
+                 <button 
+                   onClick={handleCancelOrder}
+                   className="mt-8 bg-red-500/20 hover:bg-red-500 text-red-500 hover:text-white px-6 py-2.5 rounded-xl font-black uppercase tracking-widest text-[9px] border border-red-500/50 transition-all shadow-lg shadow-red-500/10"
+                 >
+                   {i18n.language === 'ar' ? 'إلغاء الطلب' : 'Cancel Order'}
+                 </button>
+               )}
             </div>
           </div>
         </div>
 
-        {/* Stepper */}
-        <div className="p-10 md:p-14 bg-white border-b border-brand-line">
-           <div className="relative flex justify-between items-start">
-              {/* Progress Line */}
-              <div className="absolute top-7 left-10 right-10 h-0.5 bg-brand-line z-0">
-                 <motion.div 
-                   initial={{ width: 0 }}
-                   animate={{ width: `${(currentStatusIndex / (statuses.length - 1)) * 100}%` }}
-                   transition={{ duration: 1, ease: "easeOut" }}
-                   className="h-full bg-brand-accent"
-                 />
-              </div>
+        {/* Stepper or Cancelled Alert */}
+        {order.status === 'cancelled' ? (
+          <div className="p-10 md:p-14 bg-red-50 border-b border-red-100 flex flex-col items-center text-center">
+             <div className="bg-red-500 p-4 rounded-full text-white shadow-xl shadow-red-500/20 mb-6">
+                <XCircle className="w-8 h-8" />
+             </div>
+             <h2 className="text-2xl font-black text-red-600 tracking-tighter uppercase mb-2">Order Cancelled</h2>
+             <p className="text-red-500 font-medium text-sm max-w-xs">{i18n.language === 'ar' ? 'تم إلغاء هذا الطلب ولن تتم معالجته.' : 'This order has been cancelled and will not be processed.'}</p>
+          </div>
+        ) : (
+          <div className="p-10 md:p-14 bg-white border-b border-brand-line">
+            <div className="relative flex justify-between items-start">
+                {/* Progress Line */}
+                <div className="absolute top-7 left-10 right-10 h-0.5 bg-brand-line z-0">
+                  <motion.div 
+                    initial={{ width: 0 }}
+                    animate={{ width: `${(currentStatusIndex / (statuses.length - 1)) * 100}%` }}
+                    transition={{ duration: 1, ease: "easeOut" }}
+                    className="h-full bg-brand-accent"
+                  />
+                </div>
 
-              {statuses.map((status, index) => {
-                const isActive = index <= currentStatusIndex;
-                const isCurrent = index === currentStatusIndex;
-                
-                return (
-                  <div key={status} className="relative z-10 flex flex-col items-center w-16 group">
-                    <motion.div 
-                      initial={false}
-                      animate={{ 
-                        scale: isCurrent ? 1.2 : 1,
-                        backgroundColor: isActive ? '#2D6A4F' : '#E9ECEF',
-                        borderColor: isActive ? '#2D6A4F' : '#E9ECEF'
-                      }}
-                      className={`w-14 h-14 rounded-2xl flex items-center justify-center border-2 transition-all shadow-xl ${isCurrent ? 'shadow-brand-accent/30' : 'shadow-none'}`}
-                    >
-                      {getStepIcon(status, index)}
-                    </motion.div>
-                    <span className={`mt-6 text-[10px] font-black uppercase tracking-[0.1em] text-center whitespace-nowrap transition-colors ${isActive ? 'text-brand-ink' : 'text-brand-muted'}`}>
-                      {t(`admin.orders.status.${status}`)}
-                    </span>
-                    {isCurrent && (
+                {statuses.map((status, index) => {
+                  const isActive = index <= currentStatusIndex;
+                  const isCurrent = index === currentStatusIndex;
+                  
+                  return (
+                    <div key={status} className="relative z-10 flex flex-col items-center w-16 group">
                       <motion.div 
-                        layoutId="active-indicator"
-                        className="w-1.5 h-1.5 bg-brand-accent rounded-full mt-2" 
-                      />
-                    )}
-                  </div>
-                );
-              })}
-           </div>
-        </div>
+                        initial={false}
+                        animate={{ 
+                          scale: isCurrent ? 1.2 : 1,
+                          backgroundColor: isActive ? '#2D6A4F' : '#E9ECEF',
+                          borderColor: isActive ? '#2D6A4F' : '#E9ECEF'
+                        }}
+                        className={`w-14 h-14 rounded-2xl flex items-center justify-center border-2 transition-all shadow-xl ${isCurrent ? 'shadow-brand-accent/30' : 'shadow-none'}`}
+                      >
+                        {getStepIcon(status, index)}
+                      </motion.div>
+                      <span className={`mt-6 text-[10px] font-black uppercase tracking-[0.1em] text-center whitespace-nowrap transition-colors ${isActive ? 'text-brand-ink' : 'text-brand-muted'}`}>
+                        {t(`admin.orders.status.${status}`)}
+                      </span>
+                      {isCurrent && (
+                        <motion.div 
+                          layoutId="active-indicator"
+                          className="w-1.5 h-1.5 bg-brand-accent rounded-full mt-2" 
+                        />
+                      )}
+                    </div>
+                  );
+                })}
+            </div>
+          </div>
+        )}
 
         {/* Details Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2">

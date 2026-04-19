@@ -6,6 +6,7 @@ import { formatPrice } from '../lib/utils';
 import { motion, AnimatePresence } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import { DEFAULT_PRODUCT_IMAGE } from '../constants';
+import BoutiqueImage from '../components/BoutiqueImage';
 
 export default function Cart() {
   const { cartItems, addToCart, decreaseQuantity, removeFromCart, totalPrice } = useShoppingCart();
@@ -48,12 +49,11 @@ export default function Cart() {
               >
                 <div className="w-24 h-24 rounded-2xl overflow-hidden bg-brand-bg border border-brand-line flex items-center justify-center p-1 shrink-0">
                   {item.imageUrl ? (
-                    <img 
+                    <BoutiqueImage 
                       src={item.imageUrl} 
                       alt={item.name} 
-                      className="w-full h-full object-cover rounded-xl"
-                      referrerPolicy="no-referrer"
-                      onError={handleImageError}
+                      borderRadius="rounded-xl"
+                      className="w-full h-full"
                     />
                   ) : (
                     <ImageOff className="w-8 h-8 text-brand-muted opacity-40" />

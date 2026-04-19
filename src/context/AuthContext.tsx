@@ -26,7 +26,8 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
           const { doc, getDoc } = await import('firebase/firestore');
           const { db } = await import('../lib/firebase');
           const adminDoc = await getDoc(doc(db, 'admins', user.uid));
-          setIsAdmin(adminDoc.exists() || user.email === 'hudahussain258@gmail.com');
+          const adminEmails = ['hudahussain258@gmail.com', 'bedobodda22@gmail.com'];
+          setIsAdmin(adminDoc.exists() || (user.email ? adminEmails.includes(user.email) : false));
         } catch (error) {
           console.error("Admin check failed:", error);
           setIsAdmin(false);

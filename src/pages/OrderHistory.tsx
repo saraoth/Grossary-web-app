@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { collection, query, where, orderBy, getDocs } from 'firebase/firestore';
+import { collection, query, where, orderBy, getDocs, updateDoc, doc } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { useAuth } from '../context/AuthContext';
 import { useTranslation } from 'react-i18next';
@@ -24,6 +24,32 @@ export default function OrderHistory() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
 
+  const fetchOrders = async () => {
+    try {
+      const q = query(
+        collection(db, 'orders'),
+        where('userId', '==', user.uid)
+      );
+      const snapshot = await getDocs(q);
+      const data: Order[] = [];
+      snapshot.forEach((doc) => {
+        data.push({ id: doc.id, ...doc.data() } as Order);
+      });
+      
+      data.sort((a, b) => {
+        const timeA = a.createdAt?.seconds || 0;
+        const timeB = b.createdAt?.seconds || 0;
+        return timeB - timeA;
+      });
+      
+      setOrders(data);
+    } catch (error) {
+      console.error("Order history fetch failed:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   useEffect(() => {
     if (authLoading) return;
     if (!user) {
@@ -31,35 +57,28 @@ export default function OrderHistory() {
       return;
     }
 
-    const fetchOrders = async () => {
-      try {
-        const q = query(
-          collection(db, 'orders'),
-          where('userId', '==', user.uid)
-        );
-        const snapshot = await getDocs(q);
-        const data: Order[] = [];
-        snapshot.forEach((doc) => {
-          data.push({ id: doc.id, ...doc.data() } as Order);
-        });
-        
-        // Sort in memory to avoid needing a composite index in Firestore
-        data.sort((a, b) => {
-          const timeA = a.createdAt?.seconds || 0;
-          const timeB = b.createdAt?.seconds || 0;
-          return timeB - timeA;
-        });
-        
-        setOrders(data);
-      } catch (error) {
-        console.error("Order history fetch failed:", error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
     fetchOrders();
   }, [user, authLoading]);
+
+  const handleCancelOrder = async (orderId: string) => {
+    const confirmMessage = i18n.language === 'ar' 
+      ? 'هل أنت متأكد أنك تريد إلغاء هذا الطلب؟' 
+      : 'Are you sure you want to cancel this order?';
+    
+    if (window.confirm(confirmMessage)) {
+      try {
+        await updateDoc(doc(db, 'orders', orderId), {
+          status: 'cancelled',
+          updatedAt: new Date()
+        });
+        // Refresh orders after cancellation
+        fetchOrders();
+      } catch (error) {
+        console.error("Cancellation failed:", error);
+        alert(i18n.language === 'ar' ? 'فشل إلغاء الطلب' : 'Failed to cancel order');
+      }
+    }
+  };
 
   if (loading) return (
     <div className="flex flex-col items-center justify-center min-h-[60vh]">
@@ -164,13 +183,23 @@ export default function OrderHistory() {
                     <p className="text-2xl font-black text-brand-ink leading-none tracking-tighter">{formatPrice(order.totalAmount).egp}</p>
                     <p className="text-[10px] text-brand-muted font-bold tracking-[0.2em] uppercase mt-2">{formatPrice(order.totalAmount).usd}</p>
                  </div>
-                 <Link 
-                   to={`/orders/track/${order.id}`}
-                   className="flex items-center gap-3 text-brand-accent font-black uppercase tracking-[0.2em] text-[10px] group/link hover:underline transition-all"
-                 >
-                   {t('auth.profile.view_details')}
-                   {i18n.language === 'ar' ? <ArrowRight className="w-3.5 h-3.5 rotate-180 group-hover/link:-translate-x-1 transition-transform" /> : <ArrowRight className="w-3.5 h-3.5 group-hover/link:translate-x-1 transition-transform" />}
-                 </Link>
+                 <div className="flex flex-col sm:flex-row items-center gap-4">
+                    {(order.status === 'pending' || order.status === 'confirmed') && (
+                      <button 
+                        onClick={() => handleCancelOrder(order.id)}
+                        className="text-red-500 font-bold uppercase tracking-[0.2em] text-[10px] hover:text-red-700 transition-colors"
+                      >
+                        {i18n.language === 'ar' ? 'إلغاء الطلب' : 'Cancel Order'}
+                      </button>
+                    )}
+                    <Link 
+                      to={`/orders/track/${order.id}`}
+                      className="flex items-center gap-3 text-brand-accent font-black uppercase tracking-[0.2em] text-[10px] group/link hover:underline transition-all"
+                    >
+                      {t('auth.profile.view_details')}
+                      {i18n.language === 'ar' ? <ArrowRight className="w-3.5 h-3.5 rotate-180 group-hover/link:-translate-x-1 transition-transform" /> : <ArrowRight className="w-3.5 h-3.5 group-hover/link:translate-x-1 transition-transform" />}
+                    </Link>
+                 </div>
               </div>
             </motion.div>
           ))
