@@ -14,7 +14,21 @@
         "discountPercentage": { "type": "integer", "description": "Percentage discount to apply (0-100)" },
         "category": { "type": "string", "enum": ["vegetables", "fruits"] },
         "imageUrl": { "type": "string", "format": "uri" },
+        "thumbnailUrl": { "type": "string", "format": "uri", "description": "Lighter version of the product image for lists" },
         "quantity": { "type": "integer", "description": "Available stock quantity" },
+        "variants": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": { "type": "string" },
+              "price": { "type": "number" },
+              "quantity": { "type": "integer" },
+              "imageUrl": { "type": "string", "format": "uri" }
+            },
+            "required": ["name", "price", "quantity"]
+          }
+        },
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["name", "price", "currency", "priceUSD", "priceEGP", "category", "imageUrl", "quantity"]

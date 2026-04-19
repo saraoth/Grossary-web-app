@@ -35,14 +35,21 @@ export default function OrderHistory() {
       try {
         const q = query(
           collection(db, 'orders'),
-          where('userId', '==', user.uid),
-          orderBy('createdAt', 'desc')
+          where('userId', '==', user.uid)
         );
         const snapshot = await getDocs(q);
         const data: Order[] = [];
         snapshot.forEach((doc) => {
           data.push({ id: doc.id, ...doc.data() } as Order);
         });
+        
+        // Sort in memory to avoid needing a composite index in Firestore
+        data.sort((a, b) => {
+          const timeA = a.createdAt?.seconds || 0;
+          const timeB = b.createdAt?.seconds || 0;
+          return timeB - timeA;
+        });
+        
         setOrders(data);
       } catch (error) {
         console.error("Order history fetch failed:", error);

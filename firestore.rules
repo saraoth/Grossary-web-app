@@ -23,9 +23,16 @@ service cloud.firestore {
       function isValidProduct(data) {
         return data.name is string && data.name.size() > 0 && data.name.size() <= 200 &&
                data.price is number && data.price >= 0 &&
+               data.currency is string &&
+               data.priceUSD is number &&
+               data.priceEGP is number &&
                data.category is string &&
                data.quantity is number && data.quantity >= 0 &&
-               data.imageUrl is string && (data.imageUrl == "" || data.imageUrl.size() <= 1000);
+               data.imageUrl is string && (data.imageUrl == "" || data.imageUrl.size() <= 1000) &&
+               (!('thumbnailUrl' in data) || (data.thumbnailUrl is string && data.thumbnailUrl.size() <= 1000)) &&
+               (!('isDiscounted' in data) || data.isDiscounted is bool) &&
+               (!('discountPercentage' in data) || data.discountPercentage is number) &&
+               (!('variants' in data) || (data.variants is list && data.variants.size() <= 12));
       }
       
       allow read: if true;

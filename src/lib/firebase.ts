@@ -10,6 +10,11 @@ export const db = getFirestore(app, (firebaseConfig as any).firestoreDatabaseId 
 export const auth = getAuth(app);
 export const storage = getStorage(app);
 
+// Increase the timeout to handle slower connections or flaky uploads
+// Setting to 30 minutes to be extremely resilient on weak connections
+storage.maxUploadRetryTime = 1800000; 
+storage.maxOperationRetryTime = 1800000;
+
 // Connectivity Debugging
 if (typeof window !== 'undefined') {
   console.log("Firebase Config Keys:", Object.keys(firebaseConfig));
